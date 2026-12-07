@@ -107,7 +107,7 @@ model Evidence {
 model SpendDraft {
   id            String   @id @default(uuid())
   evidenceId    String   @unique
-  amountPaise   Int
+  amountPaise   Int?
   merchant      String?
   category      String?
   paidAt        DateTime?
