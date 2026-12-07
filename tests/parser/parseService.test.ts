@@ -43,4 +43,12 @@ describe("parseService", () => {
     assert.equal(result.amountPaise, null);
     assert.equal(result.engine, "rules-v1");
   });
+
+  it("prioritizes debited amount over available balance", () => {
+    const result = parseService(
+      "Available balance is INR 12,500.00. Your account has been debited by INR 450.00."
+    );
+
+    assert.equal(result.amountPaise, 45000);
+  });
 });

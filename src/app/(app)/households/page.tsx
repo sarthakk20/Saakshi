@@ -176,7 +176,18 @@ export default function HouseholdsPage() {
               {households.map((household) => (
                 <div
                   key={household.id}
-                  className="rounded-2xl border bg-card p-6"
+                  onClick={() => {
+                    window.location.href = `/households/${household.id}`;
+                  }}
+                  role="link"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      window.location.href = `/households/${household.id}`;
+                    }
+                  }}
+                  className="cursor-pointer rounded-2xl border bg-card p-6 transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">

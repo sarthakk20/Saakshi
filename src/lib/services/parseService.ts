@@ -1,4 +1,5 @@
-﻿export type ParseResult = {
+﻿
+export type ParseResult = {
   amountPaise: number | null;
   currency: "INR";
   merchant: string | null;
@@ -10,17 +11,44 @@
 };
 
 function extractAmount(rawPayload: string): number | null {
-  const match = rawPayload.match(
-    /(?:Rs\.?|INR|₹)\s*([\d,]+(?:\.\d{1,2})?)/i
-  );
+  const amountPattern = /(?:Rs\.?|INR|₹)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+  const matches = [...rawPayload.matchAll(amountPattern)];
 
-  if (!match) return null;
+  if (matches.length === 0) return null;
 
-  const rupees = Number(match[1].replace(/,/g, ""));
+  const priorityKeywords =
+    /\b(debited|paid|payment|transferred|sent)\b/i;
 
-  if (!Number.isFinite(rupees) || rupees <= 0) return null;
+  const balanceKeywords =
+    /\b(available balance|remaining balance|closing balance|balance)\b/i;
 
-  return Math.round(rupees * 100);
+  let previousEnd = 0;
+  let fallbackAmount: number | null = null;
+
+  for (const match of matches) {
+    const start = match.index ?? 0;
+    const context = rawPayload.slice(previousEnd, start);
+
+    previousEnd = start + match[0].length;
+
+    if (balanceKeywords.test(context)) continue;
+
+    const rupees = Number(match[1].replace(/,/g, ""));
+
+    if (!Number.isFinite(rupees) || rupees <= 0) continue;
+
+    const amountPaise = Math.round(rupees * 100);
+
+    if (priorityKeywords.test(context)) {
+      return amountPaise;
+    }
+
+    if (fallbackAmount === null) {
+      fallbackAmount = amountPaise;
+    }
+  }
+
+  return fallbackAmount;
 }
 
 function detectMerchant(rawPayload: string): string | null {
@@ -60,15 +88,17 @@ export function parseService(rawPayload: string): ParseResult {
   const merchant = detectMerchant(rawPayload);
   const category = detectCategory(rawPayload);
 
-  const confidence = amountPaise === null
-    ? 0
-    : merchant !== null && category !== null
-      ? 0.95
-      : 0.7;
+  const confidence =
+    amountPaise === null
+      ? 0
+      : merchant !== null && category !== null
+        ? 0.95
+        : 0.7;
 
-  const rationale = amountPaise === null
-    ? "No recognizable INR amount was found."
-    : "Amount extracted using INR currency patterns and rules.";
+  const rationale =
+    amountPaise === null
+      ? "No recognizable INR amount was found."
+      : "Amount extracted using INR currency patterns and rules.";
 
   return {
     amountPaise,
