@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import { X } from "lucide-react";
 
@@ -12,7 +13,6 @@ type Member = {
 
 export default function AddEvidencePage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [tab, setTab] = useState<"paste" | "manual">("paste");
@@ -80,7 +80,7 @@ export default function AddEvidencePage() {
     return confidence[field] !== undefined && confidence[field] < 0.5;
   }
 
-  // Parse pasted UPI payment
+  // Parse pasted UPI payment and save initial evidence
   async function handleParse() {
     if (!rawText.trim()) {
       setMessage("Please paste a payment message first.");
@@ -130,6 +130,7 @@ export default function AddEvidencePage() {
         description: spendDraft.confidence,
       });
 
+      setMessage("");
       setStep("confirm");
     } catch (error) {
       setMessage(
@@ -142,7 +143,7 @@ export default function AddEvidencePage() {
     }
   }
 
-  // Manual entry
+  // Open manual entry form
   function handleManualEntry() {
     setEvidenceId("");
     setAmount("");
@@ -161,9 +162,15 @@ export default function AddEvidencePage() {
     );
   }
 
-  // Proposal API will be connected when Pack 04 is integrated
+  // Save manual evidence or update parsed evidence
   async function handlePropose() {
-    if (!amount || Number(amount) <= 0) {
+    const amountValue = Number(amount);
+
+    if (
+      !amount.trim() ||
+      !Number.isFinite(amountValue) ||
+      amountValue <= 0
+    ) {
       setMessage("Please enter a valid amount.");
       return;
     }
@@ -173,26 +180,69 @@ export default function AddEvidencePage() {
       return;
     }
 
-    if (!payerId) {
-      setMessage("Please select who paid.");
+    const amountPaise = Math.round(amountValue * 100);
+
+    if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+      setMessage("Please enter a valid amount.");
       return;
     }
 
-    if (involved.length === 0) {
-      setMessage("Please select at least one person involved.");
+    if (description.trim().length > 120) {
+      setMessage("Description must be 120 characters or less.");
       return;
     }
 
-    if (!evidenceId) {
+    setMessage("");
+    setIsLoading(true);
+
+    try {
+      const isManual = !evidenceId;
+
+      const res = await fetch("/api/evidence", {
+        method: isManual ? "POST" : "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          isManual
+            ? {
+                householdId: id,
+                source: "MANUAL",
+                amountPaise,
+                merchant: description.trim(),
+              }
+            : {
+                evidenceId,
+                amountPaise,
+                merchant: description.trim(),
+              }
+        ),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok || !result.ok) {
+        throw new Error(
+          result.error?.message || "Could not save evidence."
+        );
+      }
+
+      if (isManual) {
+        setEvidenceId(result.data.evidence.id);
+      }
+
       setMessage(
-        "Manual evidence and proposal creation need the proposal API integration."
+        "Evidence saved successfully. Proposal creation will be available after Pack 04 integration."
       );
-      return;
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not save evidence."
+      );
+    } finally {
+      setIsLoading(false);
     }
-
-    setMessage(
-      "Evidence has been saved. Proposal creation will be available after Pack 04 integration."
-    );
   }
 
   const box =
@@ -213,6 +263,7 @@ export default function AddEvidencePage() {
             <p className="text-sm text-gray-500 md:text-lg">
               New entry
             </p>
+
             <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
               Add Evidence
             </h1>
@@ -240,6 +291,7 @@ export default function AddEvidencePage() {
             {/* Tabs */}
             <div className="mb-4 flex rounded-xl bg-gray-100 p-1">
               <button
+                type="button"
                 onClick={() => setTab("paste")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
                   tab === "paste"
@@ -251,6 +303,7 @@ export default function AddEvidencePage() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setTab("manual")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
                   tab === "manual"
@@ -274,6 +327,7 @@ export default function AddEvidencePage() {
                 />
 
                 <button
+                  type="button"
                   onClick={handleParse}
                   disabled={!rawText.trim() || isLoading}
                   className="mt-4 w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95 disabled:opacity-50"
@@ -288,6 +342,7 @@ export default function AddEvidencePage() {
                 </p>
 
                 <button
+                  type="button"
                   onClick={handleManualEntry}
                   className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95"
                 >
@@ -331,6 +386,7 @@ export default function AddEvidencePage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What was it for?"
+                  maxLength={120}
                 />
 
                 {isLow("description") && (
@@ -397,19 +453,23 @@ export default function AddEvidencePage() {
               </div>
             </div>
 
-            {/* Buttons */}
+            {/* Save evidence */}
             <button
+              type="button"
               onClick={handlePropose}
-              className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95"
+              disabled={isLoading}
+              className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95 disabled:opacity-50"
             >
-              Propose
+              {isLoading ? "Saving..." : "Save evidence"}
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setMessage("");
                 setStep("input");
               }}
+              disabled={isLoading}
               className="w-full text-sm font-medium text-gray-500"
             >
               ← Back
