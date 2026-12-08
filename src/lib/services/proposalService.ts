@@ -1,6 +1,6 @@
 
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import {
   splitAmount,
   type SplitMember,
@@ -34,6 +34,17 @@ export class ProposalServiceError extends Error {
   }
 }
 
+export function assertNoExistingProposal(
+  existingProposalId: string | null
+) {
+  if (existingProposalId) {
+    throw new ProposalServiceError(
+      "CONFLICT",
+      "A proposal already exists for this evidence."
+    );
+  }
+}
+
 export async function createProposal(input: CreateProposalInput) {
   const involvedUserIds = [...new Set(input.involvedUserIds)].sort();
 
@@ -54,7 +65,8 @@ export async function createProposal(input: CreateProposalInput) {
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  try {
+    return await prisma.$transaction(async (tx) => {
     const household = await tx.household.findUnique({
       where: { id: input.householdId },
       select: { id: true, defaultSplit: true },
@@ -81,6 +93,18 @@ export async function createProposal(input: CreateProposalInput) {
         "Evidence or its spend draft was not found in this household."
       );
     }
+
+    const existingProposal = await tx.proposal.findFirst({
+      where: {
+        OR: [
+          { evidenceId: evidence.id },
+          { spendDraftId: evidence.spendDraft.id },
+        ],
+      },
+      select: { id: true },
+    });
+
+    assertNoExistingProposal(existingProposal?.id ?? null);
 
     const amountPaise = evidence.spendDraft.amountPaise;
 
@@ -203,9 +227,22 @@ export async function createProposal(input: CreateProposalInput) {
       },
     });
 
-        return proposal;
-  }, {
-    maxWait: 10000,
-    timeout: 20000,
-  });
+      return proposal;
+    }, {
+      maxWait: 10000,
+      timeout: 20000,
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new ProposalServiceError(
+        "CONFLICT",
+        "A proposal already exists for this evidence."
+      );
+    }
+
+    throw error;
+  }
 }
