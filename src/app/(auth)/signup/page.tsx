@@ -146,7 +146,7 @@ export default function SignupPage() {
             className="mb-12 flex items-center justify-center gap-2 lg:hidden"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174c38] font-bold text-white">
-              S
+             <span className="text-lg font-semibold">स</span>
             </div>
             <span className="text-2xl font-semibold text-[#183c2e]">
               saakshi<span className="text-[#8b9c78]">.</span>

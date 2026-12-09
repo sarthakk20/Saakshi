@@ -6,15 +6,15 @@ import Link from "next/link";
 import { ArrowLeft, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import PairwiseBalances, {
   type PairwiseBalance,
-} from "@/components/saakshi/balances/pairwise-balances";
-import SettleForm from "@/components/saakshi/balances/settle-form";
+} from "@/app/components/saakshi/balances/pairwise-balances";
+import SettleForm from "@/app/components/saakshi/balances/settle-form";
 
-// Temporary demonstration data.
+// Temporary/Dummy data.
 // Replace this with the confirmed balances API response.
 const initialBalances: PairwiseBalance[] = [
   { id: "1", from: "Rahul", to: "You", amount: 1200 },
-  { id: "2", from: "You", to: "Sandhya", amount: 850 },
-  { id: "3", from: "Amit", to: "You", amount: 650 },
+  { id: "2", from: "You", to: "Mohit", amount: 850 },
+  { id: "3", from: "Digvijay", to: "You", amount: 650 },
 ];
 
 export default function BalancesPage() {
@@ -56,9 +56,9 @@ export default function BalancesPage() {
         </Link>
 
         <div className="mt-8">
-          <p className="text-sm font-medium text-[#82977b]">
-            SANDHYA'S PACK
-          </p>
+          {/* <p className="text-sm font-medium text-[#82977b]">
+            
+          </p> */}
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#193d2e]">
             Balances
           </h1>
