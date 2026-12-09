@@ -93,6 +93,12 @@ export async function createProposal(input: CreateProposalInput) {
         "Evidence or its spend draft was not found in this household."
       );
     }
+    if (!evidence.spendDraft.isShared) {
+      throw new ProposalServiceError(
+        "VALIDATION_ERROR",
+        "Personal expenses cannot be added to household proposals."
+      );
+    }
 
     const existingProposal = await tx.proposal.findFirst({
       where: {
