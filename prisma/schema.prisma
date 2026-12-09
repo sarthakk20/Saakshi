@@ -9,6 +9,199 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum MembershipRole {
+  MEMBER
+  ADMIN
+}
+
+enum EvidenceSource {
+  UPI_TEXT
+  RECEIPT_IMAGE
+  MANUAL
+  VOICE
+}
+
+enum ProposalStatus {
+  DRAFT
+  PROPOSED
+  AGREED
+  DISPUTED
+  CANCELLED
+  SETTLED
+}
+
+enum ProposalActionType {
+  ACCEPT
+  EDIT
+  DISPUTE
+}
+
+model User {
+  id             String   @id @default(uuid())
+  supabaseUserId String   @unique
+  email          String   @unique
+  name           String
+  createdAt      DateTime @default(now())
+
+  memberships        Membership[]
+  createdEvidence    Evidence[]
+  proposalShares     ProposalShare[]
+  proposalActions    ProposalAction[]
+  proposals          Proposal[]       @relation("ProposalPayer")
+  settlementsFrom    Settlement[]     @relation("SettlementFrom")
+  settlementsTo      Settlement[]     @relation("SettlementTo")
+  createdSettlements Settlement[]     @relation("SettlementCreator")
+  weeklyBriefs       WeeklyBrief[]    @relation("WeeklyBriefCreator")
+  auditEvents        AuditEvent[]     @relation("AuditActor")
+}
+
+model Household {
+  id           String   @id @default(uuid())
+  name         String
+  inviteCode   String   @unique
+  defaultSplit Json
+  createdAt    DateTime @default(now())
+
+  members      Membership[]
+  evidences    Evidence[]
+  proposals    Proposal[]
+  settlements  Settlement[]
+  weeklyBriefs WeeklyBrief[]
+  auditEvents  AuditEvent[]
+}
+
+model Membership {
+  id          String         @id @default(uuid())
+  householdId String
+  userId      String
+  role        MembershipRole @default(MEMBER)
+  active      Boolean        @default(true)
+
+  household Household @relation(fields: [householdId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([householdId, userId])
+}
+
+model Evidence {
+  id          String         @id @default(uuid())
+  householdId String
+  createdById String
+  source      EvidenceSource
+  rawPayload  String
+  mediaPath   String?
+  createdAt   DateTime       @default(now())
+
+  household  Household   @relation(fields: [householdId], references: [id])
+  createdBy  User        @relation(fields: [createdById], references: [id])
+  spendDraft SpendDraft?
+  proposal   Proposal?
+}
+
+model SpendDraft {
+  id            String    @id @default(uuid())
+  evidenceId    String    @unique
+  amountPaise   Int?
+  merchant      String?
+  category      String?
+  paidAt        DateTime?
+  isShared      Boolean   @default(true)
+  confidence    Float
+  rationale     String?
+  override      Boolean   @default(false)
+  parserVersion String
+
+  evidence Evidence  @relation(fields: [evidenceId], references: [id])
+  proposal Proposal?
+}
+
+model Proposal {
+  id           String         @id @default(uuid())
+  householdId  String
+  evidenceId   String         @unique
+  spendDraftId String         @unique
+  payerId      String
+  status       ProposalStatus
+  note         String?
+
+  household  Household        @relation(fields: [householdId], references: [id])
+  evidence   Evidence         @relation(fields: [evidenceId], references: [id])
+  spendDraft SpendDraft       @relation(fields: [spendDraftId], references: [id])
+  payer      User             @relation("ProposalPayer", fields: [payerId], references: [id])
+  shares     ProposalShare[]
+  actions    ProposalAction[]
+}
+
+model ProposalShare {
+  id          String  @id @default(uuid())
+  proposalId  String
+  userId      String
+  amountPaise Int
+  involved    Boolean @default(true)
+
+  proposal Proposal @relation(fields: [proposalId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+}
+
+model ProposalAction {
+  id         String             @id @default(uuid())
+  proposalId String
+  actorId    String
+  type       ProposalActionType
+  payload    Json?
+  createdAt  DateTime           @default(now())
+
+  proposal Proposal @relation(fields: [proposalId], references: [id])
+  actor    User     @relation(fields: [actorId], references: [id])
+}
+
+model Settlement {
+  id          String   @id @default(uuid())
+  householdId String
+  fromUserId  String
+  toUserId    String
+  amountPaise Int
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id])
+  fromUser  User      @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  toUser    User      @relation("SettlementTo", fields: [toUserId], references: [id])
+  createdBy User      @relation("SettlementCreator", fields: [createdById], references: [id])
+}
+
+model WeeklyBrief {
+  id          String   @id @default(uuid())
+  householdId String
+  rangeStart  DateTime
+  rangeEnd    DateTime
+  aggregate   Json
+  narrative   String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id])
+  createdBy User      @relation("WeeklyBriefCreator", fields: [createdById], references: [id])
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid())
+  householdId String
+  actorId     String?
+  kind        String
+  entityType  String
+  entityId    String
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id])
+  actor     User?     @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([householdId, createdAt])
 }
