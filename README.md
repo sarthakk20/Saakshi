@@ -19,11 +19,15 @@ Saakshi helps household members record shared expenses, review spending proposal
    npm install
    ```
 4. Configure the environment variables listed below in `.env` or `.env.local`.
-5. Generate the Prisma client:
+5. Apply the database migrations and generate the Prisma client:
 
    ```bash
+   npx prisma migrate dev
    npx prisma generate
    ```
+
+   For a deployed environment, use `npx prisma migrate deploy` instead of
+   `npx prisma migrate dev`.
 6. Start the development server:
 
    ```bash
@@ -47,8 +51,8 @@ Configure these variables with the credentials for your own environment. Never c
 | `DATABASE_URL` | PostgreSQL pooled connection |
 | `DATABASE_URL_UNPOOLED` | PostgreSQL direct connection |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key, if used |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (preferred) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Legacy Supabase anonymous key; accepted when no publishable key is set |
 | `NEON_BRANCH` | Neon branch name |
 | `NEON_BRANCH_ID` | Neon branch identifier |
 | `NEON_FUNCTION_HOST_SUFFIX` | Neon connection host suffix |
