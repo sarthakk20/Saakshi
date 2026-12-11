@@ -100,4 +100,4 @@ The seed is designed to avoid duplicating its demo records when rerun. Review it
 npm run typecheck
 npm test
 npm run lint
-npm run
+```
