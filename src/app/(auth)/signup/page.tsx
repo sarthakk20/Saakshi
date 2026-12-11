@@ -146,7 +146,7 @@ export default function SignupPage() {
             className="mb-12 flex items-center justify-center gap-2 lg:hidden"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174c38] font-bold text-white">
-             <span className="text-lg font-semibold">स</span>
+              <span className="text-lg font-semibold">S</span>
             </div>
             <span className="text-2xl font-semibold text-[#183c2e]">
               saakshi<span className="text-[#8b9c78]">.</span>
@@ -164,7 +164,7 @@ export default function SignupPage() {
               </h2>
 
               <p className="mt-4 text-sm leading-7 text-[#788579]">
-                We've created your signup request. If email confirmation
+                We&apos;ve created your signup request. If email confirmation
                 is enabled, follow the verification link sent to{" "}
                 <strong className="text-[#365443]">{email}</strong>{" "}
                 to activate your account.

@@ -5,10 +5,66 @@ import {
   errorResponse,
 } from "@/lib/middleware/standardResponse";
 import { requireHouseholdMember } from "@/lib/middleware/household.middleware";
+import { prisma } from "@/lib/prisma";
 import {
   createProposal,
   ProposalServiceError,
 } from "@/lib/services/proposalService";
+
+export const GET = withAuth(async (request, user) => {
+  const householdId = new URL(request.url).searchParams.get("householdId");
+
+  if (!householdId?.trim()) {
+    return errorResponse(
+      "VALIDATION_ERROR",
+      "A valid householdId is required.",
+      400
+    );
+  }
+
+  const membership = await requireHouseholdMember(
+    householdId,
+    user.userId
+  );
+
+  if (!membership.authorized) {
+    return membership.response;
+  }
+
+  const proposals = await prisma.proposal.findMany({
+    where: { householdId },
+    select: {
+      id: true,
+      status: true,
+      evidence: {
+        select: {
+          createdAt: true,
+        },
+      },
+      payer: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      spendDraft: {
+        select: {
+          amountPaise: true,
+          merchant: true,
+          category: true,
+        },
+      },
+    },
+    orderBy: {
+      evidence: {
+        createdAt: "desc",
+      },
+    },
+    take: 10,
+  });
+
+  return successResponse(proposals);
+});
 
 export const POST = withAuth(async (request, user) => {
   const body = await request.json().catch(() => null);

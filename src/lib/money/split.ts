@@ -23,7 +23,7 @@ export function splitAmount(
     a.userId.localeCompare(b.userId)
   );
 
-  if (new Set(sorted.map((m) => m.userId)).size !== sorted.length) {
+  if (new Set(sorted.map((member) => member.userId)).size !== sorted.length) {
     throw new Error("Duplicate user IDs are not allowed.");
   }
 
@@ -38,9 +38,7 @@ export function splitAmount(
   }
 
   if (mode === "WEIGHTS") {
-    const weights: number[] = sorted.map(
-      (member) => member.weight ?? NaN
-    );
+    const weights = sorted.map((member) => member.weight ?? NaN);
 
     if (weights.some((weight) => !Number.isFinite(weight) || weight <= 0)) {
       throw new Error("Every member must have a positive finite weight.");
@@ -56,11 +54,12 @@ export function splitAmount(
     }
 
     const exactShares = weights.map(
-      (weight) => (amountPaise * weight) / totalWeight
+      (weight) => amountPaise * (weight / totalWeight)
     );
 
     const shares = exactShares.map(Math.floor);
-    let remainder =
+
+    const remainder =
       amountPaise - shares.reduce((sum, share) => sum + share, 0);
 
     const remainderOrder = exactShares

@@ -1,7 +1,8 @@
 ﻿
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { House, Plus, Users, ArrowRight, X, UserPlus } from 'lucide-react';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
@@ -22,6 +23,8 @@ type Household = {
 };
 
 export default function HouseholdsPage() {
+  const router = useRouter();
+
   const [activeDialog, setActiveDialog] = useState<'create' | 'join' | null>(null);
   const [householdName, setHouseholdName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -29,7 +32,7 @@ export default function HouseholdsPage() {
   const [apiMessage, setApiMessage] = useState('');
   const [households, setHouseholds] = useState<Household[]>([]);
 
-  async function fetchHouseholds() {
+  const fetchHouseholds = useCallback(async () => {
     try {
       const response = await fetch('/api/households');
       const result = await response.json();
@@ -42,11 +45,15 @@ export default function HouseholdsPage() {
     } catch (error) {
       console.error('Error fetching households:', error);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    fetchHouseholds();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void fetchHouseholds();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [fetchHouseholds]);
 
   async function handleCreateHousehold() {
     setIsSubmitting(true);
@@ -176,15 +183,13 @@ export default function HouseholdsPage() {
               {households.map((household) => (
                 <div
                   key={household.id}
-                  onClick={() => {
-                    window.location.href = `/households/${household.id}`;
-                  }}
+                  onClick={() => router.push(`/households/${household.id}`)}
                   role="link"
                   tabIndex={0}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      window.location.href = `/households/${household.id}`;
+                      router.push(`/households/${household.id}`);
                     }
                   }}
                   className="cursor-pointer rounded-2xl border bg-card p-6 transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary"
@@ -276,9 +281,9 @@ export default function HouseholdsPage() {
                 }
                 onClick={() => {
                   if (activeDialog === 'create') {
-                    handleCreateHousehold();
+                    void handleCreateHousehold();
                   } else {
-                    handleJoinHousehold();
+                    void handleJoinHousehold();
                   }
                 }}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"

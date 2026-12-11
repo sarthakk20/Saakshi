@@ -11,6 +11,27 @@ type Member = {
   name: string;
 };
 
+type HouseholdApiMember = {
+  userId: string;
+  user: {
+    name: string | null;
+    email: string;
+  } | null;
+};
+
+type HouseholdApiItem = {
+  id: string;
+  members: HouseholdApiMember[];
+};
+
+type HouseholdsApiResponse = {
+  ok: boolean;
+  data: HouseholdApiItem[];
+  error?: {
+    message?: string;
+  };
+};
+
 export default function AddEvidencePage() {
   const { id } = useParams<{ id: string }>();
 
@@ -34,14 +55,15 @@ export default function AddEvidencePage() {
     async function loadMembers() {
       try {
         const res = await fetch("/api/households");
-        const result = await res.json();
+        const result =
+          (await res.json()) as HouseholdsApiResponse;
 
         if (!res.ok || !result.ok) {
           throw new Error("Could not load household members.");
         }
 
         const household = result.data.find(
-          (item: any) => item.id === id
+          (item) => item.id === id
         );
 
         if (!household) {
@@ -49,7 +71,7 @@ export default function AddEvidencePage() {
         }
 
         const householdMembers: Member[] = household.members.map(
-          (membership: any) => ({
+          (membership) => ({
             id: membership.userId,
             name:
               membership.user?.name ||
@@ -256,7 +278,6 @@ export default function AddEvidencePage() {
   return (
     <main className="min-h-screen">
       <div className="mx-auto max-w-md px-4 pb-24 pt-6">
-
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div>
@@ -287,7 +308,6 @@ export default function AddEvidencePage() {
         {/* STEP 1: Input */}
         {step === "input" && (
           <div className="rounded-2xl bg-white p-4 shadow-sm">
-
             {/* Tabs */}
             <div className="mb-4 flex rounded-xl bg-gray-100 p-1">
               <button
@@ -356,7 +376,6 @@ export default function AddEvidencePage() {
         {/* STEP 2: Confirm */}
         {step === "confirm" && (
           <div className="space-y-5">
-
             <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
               <div>
                 <label className={label}>Amount (₹)</label>
