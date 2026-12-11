@@ -137,7 +137,7 @@ export default function DashboardPage() {
         ]) ?? []
       );
 
-            setNets(
+                  setNets(
         balancesResult.data.nets.map((balance) => ({
           id: `${balance.fromUserId}-${balance.toUserId}`,
           fromName: names.get(balance.fromUserId) || "Member",
@@ -167,11 +167,38 @@ export default function DashboardPage() {
   return (
     <main className="min-h-screen">
       <div className="mx-auto max-w-md px-4 pt-6 pb-24">
-        <div className="mb-6">
+               <div className="mb-6">
           <p className="text-sm text-gray-500">Welcome back</p>
           <h1 className="text-2xl font-bold text-gray-900">
             Dashboard
           </h1>
+
+          <nav
+            aria-label="Household navigation"
+            className="mt-5 flex flex-wrap gap-2"
+          >
+            <Link
+              href={`/households/${householdId}`}
+              aria-current="page"
+              className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white"
+            >
+              Dashboard
+            </Link>
+
+            <Link
+              href={`/households/${householdId}/balances`}
+              className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Balances
+            </Link>
+
+            <Link
+              href={`/households/${householdId}/briefs`}
+              className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Briefs
+            </Link>
+          </nav>
         </div>
 
         <Link

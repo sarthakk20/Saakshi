@@ -172,7 +172,7 @@ export default function BalancesPage() {
     <main className="min-h-screen bg-[#fafaf6] px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Link
-          href="/households"
+          href={`/households/${householdId}`}
           className="inline-flex items-center gap-2 text-sm font-medium text-[#718074] hover:text-[#174c38]"
         >
           <ArrowLeft size={17} />
