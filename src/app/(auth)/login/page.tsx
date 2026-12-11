@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -54,10 +55,8 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen bg-[#fafaf6]">
-
       {/* Left Section */}
       <section className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#174c38] p-12 text-white lg:flex">
-
         <Link href="/" className="flex items-center gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl font-bold text-[#174c38]">
             S
@@ -69,7 +68,6 @@ export default function LoginPage() {
         </Link>
 
         <div className="relative z-10 max-w-lg">
-
           <p className="mb-5 text-sm font-medium uppercase tracking-[0.2em] text-[#b6cbb8]">
             Welcome back
           </p>
@@ -83,7 +81,7 @@ export default function LoginPage() {
 
           <p className="mt-6 max-w-md text-base leading-8 text-white/70">
             Your household finances, shared contributions,
-            and important records — all in one place.
+            and important records – all in one place.
             Pick up right where you left off.
           </p>
 
@@ -114,21 +112,18 @@ export default function LoginPage() {
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
         <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/[0.04]" />
-
       </section>
 
       {/* Right Section */}
       <section className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
-
         <div className="w-full max-w-md">
-
           {/* Mobile Logo */}
           <Link
             href="/"
             className="mb-12 flex items-center justify-center gap-2 lg:hidden"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#174c38] font-bold text-white">
-            <span className="text-lg font-semibold">स</span>
+              <span className="text-lg font-semibold">S</span>
             </div>
 
             <span className="text-2xl font-semibold text-[#183c2e]">
@@ -138,7 +133,6 @@ export default function LoginPage() {
 
           {/* Heading */}
           <div className="mb-9">
-
             <p className="text-sm font-medium text-[#789079]">
               WELCOME BACK TO SAAKSHI
             </p>
@@ -150,12 +144,10 @@ export default function LoginPage() {
             <p className="mt-3 text-sm leading-6 text-[#899388]">
               Welcome back! Enter your details to continue.
             </p>
-
           </div>
 
           {/* Login Form */}
           <form onSubmit={handleLogin} className="space-y-5">
-
             {/* Email */}
             <div>
               <label
@@ -180,7 +172,6 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-
                 <label
                   htmlFor="password"
                   className="block text-sm font-medium text-[#405747]"
@@ -194,11 +185,9 @@ export default function LoginPage() {
                 >
                   Forgot password?
                 </Link>
-
               </div>
 
               <div className="relative">
-
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -224,13 +213,11 @@ export default function LoginPage() {
                     <Eye size={18} />
                   )}
                 </button>
-
               </div>
             </div>
 
             {/* Remember Me */}
             <div className="flex items-center gap-2">
-
               <input
                 id="rememberMe"
                 type="checkbox"
@@ -245,7 +232,6 @@ export default function LoginPage() {
               >
                 Remember me
               </label>
-
             </div>
 
             {/* Error */}
@@ -276,25 +262,21 @@ export default function LoginPage() {
                 </>
               )}
             </button>
-
           </form>
 
           {/* Security Note */}
           <div className="mt-7 flex items-start gap-2 text-xs leading-5 text-[#899388]">
-
             <ShieldCheck
               size={17}
               className="mt-0.5 shrink-0 text-[#548267]"
             />
 
             Your account is protected by Supabase authentication.
-
           </div>
 
           {/* Signup Link */}
           <p className="mt-8 text-center text-sm text-[#899388]">
-            Don't have an account?{" "}
-
+            Don&apos;t have an account?{" "}
             <Link
               href="/signup"
               className="font-semibold text-[#174c38] hover:underline"
@@ -302,11 +284,8 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
-
         </div>
-
       </section>
-
     </main>
   );
 }

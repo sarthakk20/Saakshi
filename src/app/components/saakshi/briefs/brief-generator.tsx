@@ -1,94 +1,134 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarDays, Copy, Check, FileText, Sparkles } from "lucide-react";
+import { useState } from "react";
+import {
+  CalendarDays,
+  Copy,
+  Check,
+  FileText,
+  Sparkles,
+  Loader2,
+} from "lucide-react";
 
-type BriefData = {
-  household: string;
-  startDate: string;
-  endDate: string;
-  totalExpenses: number;
-  members: number;
-  transactions: number;
-  balances: {
-    from: string;
-    to: string;
-    amount: number;
+type BriefGeneratorProps = {
+  householdId: string;
+};
+
+type BriefAggregate = {
+  totalPaise: number;
+  expenseCount: number;
+  categories: {
+    category: string;
+    amountPaise: number;
+    count: number;
   }[];
 };
 
-const demoBrief: BriefData = {
-  household: "XYZ Family",
-  startDate: "",
-  endDate: "",
-  totalExpenses: 4620,
-  members: 3,
-  transactions: 8,
-  balances: [
-    { from: "Rahul", to: "You", amount: 1200 },
-    { from: "You", to: "Sarthak", amount: 850 },
-  ],
+type GeneratedBrief = {
+  brief: {
+    id: string;
+    aggregate: BriefAggregate;
+  };
+  markdown: string;
+  html: string;
 };
 
-export default function BriefGenerator() {
+function getLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatRupees(amountPaise: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+  }).format(amountPaise / 100);
+}
+
+export default function BriefGenerator({
+  householdId,
+}: BriefGeneratorProps) {
   const [startDate, setStartDate] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() - 6);
-    return date.toISOString().slice(0, 10);
+    return getLocalDate(date);
   });
 
-  const [endDate, setEndDate] = useState(
-    () => new Date().toISOString().slice(0, 10)
+  const [endDate, setEndDate] = useState(() =>
+    getLocalDate(new Date())
   );
 
-  const [generated, setGenerated] = useState(false);
+  const [result, setResult] = useState<GeneratedBrief | null>(null);
+  const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
 
-  const brief = useMemo(
-    () => ({
-      ...demoBrief,
-      startDate,
-      endDate,
-    }),
-    [startDate, endDate]
-  );
+  const handleGenerate = async () => {
+    if (!householdId || !startDate || !endDate) {
+      setError("Please select a valid household and date range.");
+      return;
+    }
 
-  const markdown = useMemo(() => {
-    return [
-      `# ${brief.household} — Household Brief`,
-      "",
-      `**Period:** ${brief.startDate} to ${brief.endDate}`,
-      "",
-      "## Overview",
-      `- Members: ${brief.members}`,
-      `- Recorded transactions: ${brief.transactions}`,
-      `- Total expenses: ₹${brief.totalExpenses.toLocaleString("en-IN")}`,
-      "",
-      "## Outstanding balances",
-      ...brief.balances.map(
-        (item) =>
-          `- ${item.from} owes ${item.to}: ₹${item.amount.toLocaleString("en-IN")}`
-      ),
-      "",
-      "Generated with Saakshi.",
-    ].join("\n");
-  }, [brief]);
+    if (startDate >= endDate) {
+      setError("End date must be after the start date.");
+      return;
+    }
 
-  const handleGenerate = () => {
-    if (!startDate || !endDate || startDate > endDate) return;
-    setGenerated(true);
+    setLoading(true);
+    setError("");
+    setResult(null);
     setCopied(false);
+
+    try {
+      const response = await fetch("/api/briefs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          householdId,
+          rangeStart: startDate,
+          rangeEnd: endDate,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error?.message || "Unable to generate household brief."
+        );
+      }
+
+      setResult(data.data as GeneratedBrief);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCopy = async () => {
+    if (!result?.markdown) return;
+
     try {
-      await navigator.clipboard.writeText(markdown);
+      await navigator.clipboard.writeText(result.markdown);
       setCopied(true);
     } catch {
+      setError("Unable to copy Markdown. Please try again.");
       setCopied(false);
     }
   };
+
+  const aggregate = result?.brief.aggregate;
 
   return (
     <div className="space-y-6">
@@ -116,6 +156,7 @@ export default function BriefGenerator() {
             >
               From
             </label>
+
             <input
               id="start-date"
               type="date"
@@ -133,6 +174,7 @@ export default function BriefGenerator() {
             >
               To
             </label>
+
             <input
               id="end-date"
               type="date"
@@ -146,25 +188,38 @@ export default function BriefGenerator() {
 
         <button
           onClick={handleGenerate}
-          disabled={!startDate || !endDate || startDate > endDate}
+          disabled={loading || !startDate || !endDate || startDate >= endDate}
           className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#174c38] px-6 text-sm font-semibold text-white transition hover:bg-[#103b2b] disabled:opacity-50 sm:w-auto"
         >
-          <Sparkles size={17} />
-          Generate brief
+          {loading ? (
+            <Loader2 size={17} className="animate-spin" />
+          ) : (
+            <Sparkles size={17} />
+          )}
+
+          {loading ? "Generating..." : "Generate brief"}
         </button>
+
+        {error && (
+          <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
       </section>
 
-      {generated && (
+      {result && aggregate && (
         <section className="overflow-hidden rounded-2xl border border-[#e6e9e1] bg-white">
           <div className="flex flex-col gap-3 border-b border-[#edf0e9] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <FileText className="text-[#477457]" size={21} />
+
               <div>
                 <h2 className="font-semibold text-[#193d2e]">
                   Household brief
                 </h2>
+
                 <p className="text-xs text-[#899388]">
-                  Markdown format
+                  Generated from your household records
                 </p>
               </div>
             </div>
@@ -181,7 +236,7 @@ export default function BriefGenerator() {
           <div className="p-5 sm:p-7">
             <div className="rounded-xl bg-[#f7f8f3] p-5">
               <p className="text-xs font-medium uppercase tracking-wider text-[#82977b]">
-                {brief.household}
+                Household financial summary
               </p>
 
               <h3 className="mt-2 text-2xl font-semibold text-[#193d2e]">
@@ -189,52 +244,73 @@ export default function BriefGenerator() {
               </h3>
 
               <p className="mt-2 text-sm text-[#899388]">
-                {brief.startDate} — {brief.endDate}
+                {startDate} – {endDate}
               </p>
 
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-white p-4">
-                  <p className="text-xs text-[#899388]">Expenses</p>
-                  <p className="mt-2 text-lg font-semibold text-[#193d2e]">
-                    ₹{brief.totalExpenses.toLocaleString("en-IN")}
+                  <p className="text-xs text-[#899388]">
+                    Total agreed spending
+                  </p>
+
+                  <p className="mt-2 text-xl font-semibold text-[#193d2e]">
+                    {formatRupees(aggregate.totalPaise)}
                   </p>
                 </div>
 
                 <div className="rounded-xl bg-white p-4">
-                  <p className="text-xs text-[#899388]">Transactions</p>
-                  <p className="mt-2 text-lg font-semibold text-[#193d2e]">
-                    {brief.transactions}
+                  <p className="text-xs text-[#899388]">
+                    Number of expenses
                   </p>
-                </div>
 
-                <div className="col-span-2 rounded-xl bg-white p-4 sm:col-span-1">
-                  <p className="text-xs text-[#899388]">Members</p>
-                  <p className="mt-2 text-lg font-semibold text-[#193d2e]">
-                    {brief.members}
+                  <p className="mt-2 text-xl font-semibold text-[#193d2e]">
+                    {aggregate.expenseCount}
                   </p>
                 </div>
               </div>
 
               <div className="mt-7">
                 <h4 className="font-semibold text-[#365443]">
-                  Outstanding balances
+                  Category totals
                 </h4>
 
-                <div className="mt-3 space-y-3">
-                  {brief.balances.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex justify-between gap-3 border-b border-[#e9ece5] pb-3 text-sm"
-                    >
-                      <span className="text-[#718074]">
-                        {item.from} owes {item.to}
-                      </span>
-                      <span className="font-semibold text-[#193d2e]">
-                        ₹{item.amount.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {aggregate.categories.length === 0 ? (
+                  <p className="mt-3 text-sm text-[#899388]">
+                    No agreed spending recorded during this period.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    {aggregate.categories.map((item) => (
+                      <div
+                        key={item.category}
+                        className="flex justify-between gap-3 border-b border-[#e9ece5] pb-3 text-sm"
+                      >
+                        <div>
+                          <p className="font-medium text-[#405747]">
+                            {item.category}
+                          </p>
+                          <p className="mt-1 text-xs text-[#899388]">
+                            {item.count} expenses
+                          </p>
+                        </div>
+
+                        <span className="font-semibold text-[#193d2e]">
+                          {formatRupees(item.amountPaise)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-7">
+                <h4 className="font-semibold text-[#365443]">
+                  Markdown preview
+                </h4>
+
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-[#e6e9e1] bg-white p-4 text-xs leading-6 text-[#405747]">
+                  {result.markdown}
+                </pre>
               </div>
             </div>
           </div>

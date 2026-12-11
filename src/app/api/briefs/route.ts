@@ -9,6 +9,23 @@ import {
   BriefServiceError,
 } from "@/lib/services/briefService";
 
+function parseDateOnly(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
 export const POST = withAuth(async (request, user) => {
   let body: {
     householdId?: string;
@@ -36,8 +53,10 @@ export const POST = withAuth(async (request, user) => {
     );
   }
 
-  // Default to the last seven days when neither date is supplied.
-  if ((rangeStart && !rangeEnd) || (!rangeStart && rangeEnd)) {
+  if (
+    (rangeStart && !rangeEnd) ||
+    (!rangeStart && rangeEnd)
+  ) {
     return errorResponse(
       "VALIDATION_ERROR",
       "Provide both rangeStart and rangeEnd, or omit both.",
@@ -45,16 +64,32 @@ export const POST = withAuth(async (request, user) => {
     );
   }
 
-  const rangeEndDate = rangeEnd ? new Date(rangeEnd) : new Date();
-  const rangeStartDate = rangeStart
-    ? new Date(rangeStart)
-    : new Date(rangeEndDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+  let rangeStartDate: Date;
+  let rangeEndDate: Date;
 
-  if (
-    !Number.isFinite(rangeStartDate.getTime()) ||
-    !Number.isFinite(rangeEndDate.getTime()) ||
-    rangeStartDate >= rangeEndDate
-  ) {
+  if (rangeStart && rangeEnd) {
+    const parsedStart = parseDateOnly(rangeStart);
+    const parsedEnd = parseDateOnly(rangeEnd);
+
+    if (!parsedStart || !parsedEnd) {
+      return errorResponse(
+        "VALIDATION_ERROR",
+        "Dates must be valid YYYY-MM-DD dates.",
+        400
+      );
+    }
+
+    rangeStartDate = parsedStart;
+    rangeEndDate = new Date(parsedEnd);
+    rangeEndDate.setUTCDate(rangeEndDate.getUTCDate() + 1);
+  } else {
+    rangeEndDate = new Date();
+    rangeStartDate = new Date(
+      rangeEndDate.getTime() - 7 * 24 * 60 * 60 * 1000
+    );
+  }
+
+  if (rangeStartDate >= rangeEndDate) {
     return errorResponse(
       "VALIDATION_ERROR",
       "A valid date range is required.",
@@ -70,12 +105,13 @@ export const POST = withAuth(async (request, user) => {
       actorId: user.userId,
     });
 
-    const status = result.brief.aggregate &&
-    typeof result.brief.aggregate === "object" &&
-    "expenseCount" in result.brief.aggregate &&
-    result.brief.aggregate.expenseCount === 0
-    ? 200
-    : 201;
+    const status =
+      result.brief.aggregate &&
+      typeof result.brief.aggregate === "object" &&
+      "expenseCount" in result.brief.aggregate &&
+      result.brief.aggregate.expenseCount === 0
+        ? 200
+        : 201;
 
     return successResponse(result, status);
   } catch (error) {

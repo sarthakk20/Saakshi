@@ -1,8 +1,55 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+
+type ApiHousehold = {
+  id: string;
+  members: {
+    userId: string;
+    user: {
+      name: string | null;
+      email: string;
+    };
+  }[];
+};
+
+type ApiBalance = {
+  fromUserId: string;
+  toUserId: string;
+  amountPaise: number;
+};
+
+type ApiProposal = {
+  id: string;
+  status: string;
+  evidence: {
+    createdAt: string;
+  };
+  payer: {
+    id: string;
+    name: string;
+  };
+  spendDraft: {
+    amountPaise: number | null;
+    merchant: string | null;
+    category: string | null;
+  };
+};
+
+type ApiResponse<T> = {
+  ok: boolean;
+  data: T;
+  error?: { message?: string };
+};
+
+type Net = {
+  id: string;
+  fromName: string;
+  toName: string;
+  amountPaise: number;
+};
 
 function initial(name?: string) {
   return name?.trim().charAt(0).toUpperCase() || "?";
@@ -10,122 +57,231 @@ function initial(name?: string) {
 
 function statusStyle(status?: string) {
   const styles: Record<string, string> = {
-    pending: "bg-amber-100 text-amber-700",
-    approved: "bg-green-100 text-green-700",
-    accepted: "bg-green-100 text-green-700",
-    settled: "bg-green-100 text-green-700",
-    rejected: "bg-red-100 text-red-700",
-    disputed: "bg-red-100 text-red-700",
+    PROPOSED: "bg-amber-100 text-amber-700",
+    AGREED: "bg-green-100 text-green-700",
+    DISPUTED: "bg-red-100 text-red-700",
   };
-  return styles[status?.toLowerCase() ?? ""] ?? "bg-gray-100 text-gray-600";
+
+  return styles[status ?? ""] ?? "bg-gray-100 text-gray-600";
+}
+
+function formatRupees(amountPaise: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+  }).format(amountPaise / 100);
 }
 
 export default function DashboardPage() {
-  const { id } = useParams();
+  const { id: householdId } = useParams<{ id: string }>();
 
-  const [nets, setNets] = useState<any[]>([]);
-  const [proposals, setProposals] = useState<any[]>([]);
+  const [nets, setNets] = useState<Net[]>([]);
+  const [proposals, setProposals] = useState<ApiProposal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-//   useEffect(() => {
-//     async function load() {
-//       const netsRes = await fetch(`/api/households/${id}/nets`);
-//       const proposalsRes = await fetch(`/api/households/${id}/proposals`);
-//       setNets(await netsRes.json());
-//       setProposals(await proposalsRes.json());
-//     }
-//     load();
-//   }, [id]);
+  const loadDashboard = useCallback(async () => {
+    if (!householdId) return;
 
+    setLoading(true);
+    setError("");
 
-return (
-  <main className="min-h-screen ">
-    <div className="max-w-md mx-auto px-4 pt-6 pb-24">
-      {/* Header */}
-      <div className="mb-6">
-        <p className="text-sm text-gray-500">Welcome back 👋</p>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-      </div>
+    try {
+      const [
+        balancesResponse,
+        householdsResponse,
+        proposalsResponse,
+      ] = await Promise.all([
+        fetch(`/api/households/${householdId}/balances`),
+        fetch("/api/households"),
+        fetch(`/api/proposals?householdId=${encodeURIComponent(householdId)}`),
+      ]);
 
-      {/* Add Evidence button */}
-      <Link
-        href={`/households/${id}/evidence/new`}
-        className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95"
-      >
-        <span className="text-xl leading-none">+</span>
-        Add Evidence
-      </Link>
+      const balancesResult: ApiResponse<{
+        nets: ApiBalance[];
+        pendingProposals: number;
+      }> = await balancesResponse.json();
 
-      {/* Nets */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-          Nets
-        </h2>
+      const householdsResult: ApiResponse<ApiHousehold[]> =
+        await householdsResponse.json();
 
-        {nets.length === 0 ? (
-          <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
-            All settled up 🎉
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100 rounded-2xl bg-white shadow-sm">
-            {nets.map((n, i) => (
-              <div key={i} className="flex items-center justify-between p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-600">
-                    {initial(n.name)}
-                  </div>
-                  <span className="font-medium text-gray-800">{n.name}</span>
-                </div>
+      const proposalsResult: ApiResponse<ApiProposal[]> =
+        await proposalsResponse.json();
 
-                <span
-                  className={`font-semibold ${
-                    n.net >= 0 ? "text-green-600" : "text-red-500"
-                  }`}
-                >
-                  {n.net >= 0 ? "+" : "-"}₹{Math.abs(n.net)}
-                </span>
-              </div>
-            ))}
+      if (!balancesResponse.ok || !balancesResult.ok) {
+        throw new Error(
+          balancesResult.error?.message || "Could not load balances."
+        );
+      }
+
+      if (!householdsResponse.ok || !householdsResult.ok) {
+        throw new Error(
+          householdsResult.error?.message || "Could not load household members."
+        );
+      }
+
+      if (!proposalsResponse.ok || !proposalsResult.ok) {
+        throw new Error(
+          proposalsResult.error?.message || "Could not load proposals."
+        );
+      }
+
+      const household = householdsResult.data.find(
+        (item) => item.id === householdId
+      );
+
+      const names = new Map(
+        household?.members.map((member) => [
+          member.userId,
+          member.user.name || member.user.email || "Member",
+        ]) ?? []
+      );
+
+            setNets(
+        balancesResult.data.nets.map((balance) => ({
+          id: `${balance.fromUserId}-${balance.toUserId}`,
+          fromName: names.get(balance.fromUserId) || "Member",
+          toName: names.get(balance.toUserId) || "Member",
+          amountPaise: balance.amountPaise,
+        }))
+      );
+
+      setProposals(proposalsResult.data);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load dashboard."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [householdId]);
+
+  useEffect(() => {
+    // Start the initial asynchronous dashboard request.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  return (
+    <main className="min-h-screen">
+      <div className="mx-auto max-w-md px-4 pt-6 pb-24">
+        <div className="mb-6">
+          <p className="text-sm text-gray-500">Welcome back</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Dashboard
+          </h1>
+        </div>
+
+        <Link
+          href={`/households/${householdId}/evidence/new`}
+          className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95"
+        >
+          <span className="text-xl leading-none">+</span>
+          Add Evidence
+        </Link>
+
+        {error && (
+          <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+            {error}
+            <button
+              type="button"
+              onClick={() => void loadDashboard()}
+              className="ml-2 font-semibold underline"
+            >
+              Retry
+            </button>
           </div>
         )}
-      </section>
 
-      {/* Recent proposals */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-          Recent proposals
-        </h2>
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+            Nets
+          </h2>
 
-        {proposals.length === 0 ? (
-          <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
-            No proposals yet. Tap "Add Evidence" to start.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {proposals.map((p) => (
-              <div
-                key={p.id}
-                className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm"
-              >
-                <div className="min-w-0 pr-3">
-                  <p className="truncate font-medium text-gray-800">
-                    {p.description}
-                  </p>
-                  <span
-                    className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusStyle(
-                      p.status
-                    )}`}
-                  >
-                    {p.status}
+          {loading ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
+              Loading balances...
+            </div>
+          ) : !error && nets.length === 0 ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
+              All settled up
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100 rounded-2xl bg-white shadow-sm">
+              {nets.map((net) => (
+                <div
+                  key={net.id}
+                  className="flex items-center justify-between p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-600">
+                      {initial(net.fromName)}
+                    </div>
+                    <span className="font-medium text-gray-800">
+                      {net.fromName} owes {net.toName}
+                    </span>
+                  </div>
+
+                  <span className="font-semibold text-red-500">
+                    {formatRupees(net.amountPaise)}
                   </span>
                 </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-                <p className="text-lg font-bold text-gray-900">₹{p.amount}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  </main>
-);
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+            Recent proposals
+          </h2>
+
+          {loading ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
+              Loading proposals...
+            </div>
+          ) : !error && proposals.length === 0 ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-sm text-gray-400 shadow-sm">
+              No proposals yet. Tap &quot;Add Evidence&quot; to start.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {proposals.map((proposal) => (
+                <div
+                  key={proposal.id}
+                  className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm"
+                >
+                  <div className="min-w-0 pr-3">
+                    <p className="truncate font-medium text-gray-800">
+                      {proposal.spendDraft.merchant ||
+                        proposal.spendDraft.category ||
+                        "Household expense"}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Paid by {proposal.payer.name}
+                    </p>
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${statusStyle(
+                        proposal.status
+                      )}`}
+                    >
+                      {proposal.status}
+                    </span>
+                  </div>
+
+                  <p className="text-lg font-bold text-gray-900">
+                    {proposal.spendDraft.amountPaise !== null
+                      ? formatRupees(proposal.spendDraft.amountPaise)
+                      : "Amount unavailable"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
 }

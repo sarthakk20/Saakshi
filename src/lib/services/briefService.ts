@@ -24,6 +24,22 @@ export class BriefServiceError extends Error {
   }
 }
 
+function formatBriefDate(date: Date) {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+// rangeEnd is exclusive, so subtract one day for display.
+function getInclusiveEndDate(exclusiveEnd: Date) {
+  const date = new Date(exclusiveEnd);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date;
+}
+
 export async function createBrief(input: BriefInput) {
   if (
     !input.householdId ||
@@ -70,6 +86,7 @@ export async function createBrief(input: BriefInput) {
   }
 
   // Fetch agreed shared expenses within the requested date range.
+  // The end boundary is exclusive.
   const proposals = await prisma.proposal.findMany({
     where: {
       householdId: input.householdId,
@@ -134,11 +151,13 @@ export async function createBrief(input: BriefInput) {
     rangeEnd: input.rangeEnd.toISOString(),
   };
 
+  const displayEndDate = getInclusiveEndDate(input.rangeEnd);
+
   // Generate Markdown from the verified aggregate.
   const markdown = [
     "# Household Weekly Brief",
     "",
-    `Period: ${input.rangeStart.toLocaleDateString("en-IN")} – ${input.rangeEnd.toLocaleDateString("en-IN")}`,
+    `Period: ${formatBriefDate(input.rangeStart)} \u2013 ${formatBriefDate(displayEndDate)}`,
     "",
     `**Total agreed spending:** ${formatBriefRupees(aggregate.totalPaise)}`,
     `**Number of expenses:** ${aggregate.expenseCount}`,
@@ -155,7 +174,7 @@ export async function createBrief(input: BriefInput) {
   // Generate escaped HTML from the same aggregate.
   const html = [
     "<h1>Household Weekly Brief</h1>",
-    `<p>Period: ${escapeBriefHtml(input.rangeStart.toLocaleDateString("en-IN"))} – ${escapeBriefHtml(input.rangeEnd.toLocaleDateString("en-IN"))}</p>`,
+    `<p>Period: ${escapeBriefHtml(formatBriefDate(input.rangeStart))} \u2013 ${escapeBriefHtml(formatBriefDate(displayEndDate))}</p>`,
     `<p><strong>Total agreed spending:</strong> ${formatBriefRupees(aggregate.totalPaise)}</p>`,
     `<p><strong>Number of expenses:</strong> ${aggregate.expenseCount}</p>`,
     "<h2>Category totals</h2>",
