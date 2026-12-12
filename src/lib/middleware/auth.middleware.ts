@@ -12,6 +12,8 @@ type AuthenticatedHandler = (
 
 export function withAuth(handler: AuthenticatedHandler) {
   return async (request: Request): Promise<NextResponse> => {
+    let userId: string | undefined;
+
     try {
       const supabase = await createClient();
 
@@ -54,12 +56,18 @@ export function withAuth(handler: AuthenticatedHandler) {
         },
       });
 
+      userId = dbUser.id;
+
       return await handler(request, {
         userId: dbUser.id,
         email: dbUser.email,
       });
     } catch (error) {
-      return handleApiError(error);
+      return handleApiError(error, {
+        method: request.method,
+        path: new URL(request.url).pathname,
+        userId,
+      });
     }
   };
 }

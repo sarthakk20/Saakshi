@@ -17,7 +17,8 @@ export function successResponse<T>(
 export function errorResponse(
   code: string,
   message: string,
-  status: number
+  status: number,
+  extra: Record<string, unknown> = {}
 ) {
   return NextResponse.json(
     {
@@ -25,8 +26,15 @@ export function errorResponse(
       error: {
         code,
         message,
+        ...extra,
       },
     },
-    { status }
+    {
+      status,
+      headers:
+        typeof extra.requestId === "string"
+          ? { "x-request-id": extra.requestId }
+          : undefined,
+    }
   );
 }
