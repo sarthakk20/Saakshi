@@ -1,3 +1,4 @@
+
 {
   "compilerOptions": {
     "target": "ES2017",
@@ -28,7 +29,12 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
-, "src/app/(auth)/callback", "src/app/(auth)/login"  ],
-  "exclude": ["node_modules"]
+    "**/*.mts",
+    "src/app/(auth)/callback",
+    "src/app/(auth)/login"
+  ],
+  "exclude": [
+    "node_modules",
+    "neon.ts"
+  ]
 }
