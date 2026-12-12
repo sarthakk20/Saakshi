@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-neutral-900 text-white hover:bg-neutral-800",
-        secondary: "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50",
-        ghost: "text-neutral-700 hover:bg-neutral-100",
+        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        secondary: "border border-border bg-card text-foreground hover:bg-muted",
+        ghost: "text-muted-foreground hover:bg-muted",
       },
       size: {
         md: "h-11 px-4", // 44px tap target for mobile

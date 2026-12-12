@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Home } from "lucide-react";
+import LogoutButton from "@/app/components/saakshi/app/logout-button";
 
 export default function AppLayout({children,}: Readonly<{children: React.ReactNode;}>) {
   return (
@@ -19,7 +20,7 @@ export default function AppLayout({children,}: Readonly<{children: React.ReactNo
           </Link>
 
           {/* Navigation */}
-          <nav>
+          <nav className="flex items-center gap-1">
             <Link
               href="/households"
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#496B55] transition-colors hover:bg-[#F1F4EF]"
@@ -27,6 +28,7 @@ export default function AppLayout({children,}: Readonly<{children: React.ReactNo
               <Home size={17} />
               <span>Households</span>
             </Link>
+            <LogoutButton />
           </nav>
         </div>
       </header>

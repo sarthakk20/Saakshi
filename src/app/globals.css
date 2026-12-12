@@ -1,2 +1,21 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@theme inline {
+  --color-background: #fafaf6;
+  --color-foreground: #303a32;
+  --color-card: #ffffff;
+  --color-border: #e1e6dd;
+  --color-muted: #f1f4ef;
+  --color-muted-foreground: #748075;
+  --color-primary: #174c38;
+  --color-primary-foreground: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #fafaf6;
+  color: #303a32;
+}

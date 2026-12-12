@@ -1,9 +1,9 @@
-
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { safeNextPath } from "@/lib/safe-redirect";
 import {
   ArrowRight,
   Eye,
@@ -15,36 +15,46 @@ import {
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
   const supabase = createClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    searchParams.get("error") === "auth_callback"
+      ? "That link is invalid or has expired. Please log in or request a new one."
+      : "",
+  );
 
-  const handleLogin = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
     try {
       setLoading(true);
 
-      const { error: loginError } =
-        await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
       if (loginError) {
         setError(loginError.message);
         return;
       }
 
-      router.push("/households");
+      router.push(nextPath);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -74,15 +84,12 @@ export default function LoginPage() {
 
           <h1 className="text-5xl leading-tight font-semibold tracking-tight">
             Clarity starts
-            <span className="block text-[#b6cbb8]">
-              with trust.
-            </span>
+            <span className="block text-[#b6cbb8]">with trust.</span>
           </h1>
 
           <p className="mt-6 max-w-md text-base leading-8 text-white/70">
-            Your household finances, shared contributions,
-            and important records – all in one place.
-            Pick up right where you left off.
+            Your household finances, shared contributions, and important records
+            – all in one place. Pick up right where you left off.
           </p>
 
           <div className="mt-10 space-y-5">
@@ -92,13 +99,8 @@ export default function LoginPage() {
               "Stay updated on contributions",
             ].map((item) => (
               <div key={item} className="flex items-center gap-3">
-                <CheckCircle2
-                  size={19}
-                  className="text-[#b6cbb8]"
-                />
-                <span className="text-sm text-white/85">
-                  {item}
-                </span>
+                <CheckCircle2 size={19} className="text-[#b6cbb8]" />
+                <span className="text-sm text-white/85">{item}</span>
               </div>
             ))}
           </div>
@@ -111,7 +113,7 @@ export default function LoginPage() {
         {/* Decorative Circles */}
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
-        <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/[0.04]" />
+        <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/4" />
       </section>
 
       {/* Right Section */}
@@ -202,36 +204,12 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute top-1/2 right-4 -translate-y-1/2 text-[#89968a] hover:text-[#174c38]"
                 >
-                  {showPassword ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <Eye size={18} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-            </div>
-
-            {/* Remember Me */}
-            <div className="flex items-center gap-2">
-              <input
-                id="rememberMe"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 cursor-pointer accent-[#174c38]"
-              />
-
-              <label
-                htmlFor="rememberMe"
-                className="cursor-pointer text-sm text-[#899388]"
-              >
-                Remember me
-              </label>
             </div>
 
             {/* Error */}
@@ -266,11 +244,7 @@ export default function LoginPage() {
 
           {/* Security Note */}
           <div className="mt-7 flex items-start gap-2 text-xs leading-5 text-[#899388]">
-            <ShieldCheck
-              size={17}
-              className="mt-0.5 shrink-0 text-[#548267]"
-            />
-
+            <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#548267]" />
             Your account is protected by Supabase authentication.
           </div>
 

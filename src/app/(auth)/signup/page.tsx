@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -59,6 +58,7 @@ export default function SignupPage() {
           data: {
             full_name: fullName.trim(),
           },
+          emailRedirectTo: `${window.location.origin}/callback?next=/households`,
         },
       });
 
@@ -103,14 +103,12 @@ export default function SignupPage() {
 
           <h1 className="text-5xl leading-tight font-semibold tracking-tight">
             Build trust through
-            <span className="block text-[#b6cbb8]">
-              shared clarity.
-            </span>
+            <span className="block text-[#b6cbb8]">shared clarity.</span>
           </h1>
 
           <p className="mt-6 max-w-md text-base leading-8 text-white/70">
-            Keep household expenses organized, record contributions,
-            and make shared financial decisions with confidence.
+            Keep household expenses organized, record contributions, and make
+            shared financial decisions with confidence.
           </p>
 
           <div className="mt-10 space-y-5">
@@ -134,7 +132,7 @@ export default function SignupPage() {
         {/* Decorative circles */}
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
-        <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/[0.04]" />
+        <div className="absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-white/4" />
       </section>
 
       {/* Right section */}
@@ -164,10 +162,10 @@ export default function SignupPage() {
               </h2>
 
               <p className="mt-4 text-sm leading-7 text-[#788579]">
-                We&apos;ve created your signup request. If email confirmation
-                is enabled, follow the verification link sent to{" "}
-                <strong className="text-[#365443]">{email}</strong>{" "}
-                to activate your account.
+                We&apos;ve created your signup request. If email confirmation is
+                enabled, follow the verification link sent to{" "}
+                <strong className="text-[#365443]">{email}</strong> to activate
+                your account.
               </p>
 
               <Link
@@ -262,7 +260,9 @@ export default function SignupPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                       className="absolute top-1/2 right-4 -translate-y-1/2 text-[#89968a] hover:text-[#174c38]"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
