@@ -14,7 +14,7 @@ export default async function BriefsPage({
     <main className="min-h-screen bg-[#fafaf6] px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Link
-          href="/households"
+          href={`/households/${id}`}
           className="mb-6 inline-flex items-center gap-2 text-sm text-[#54715d] hover:text-[#174c38]"
         >
           <ArrowLeft size={16} />
