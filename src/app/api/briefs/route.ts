@@ -126,10 +126,7 @@ export const POST = withAuth(async (request, user) => {
       return errorResponse(error.code, error.message, status);
     }
 
-    return errorResponse(
-      "INTERNAL_ERROR",
-      "Unable to generate the household brief.",
-      500
-    );
+    // withAuth logs this and returns a 500 with a request ID.
+    throw error;
   }
 });

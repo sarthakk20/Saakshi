@@ -9,6 +9,12 @@ function matches(pathname: string, prefix: string) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // API routes authenticate themselves (withAuth), so checking here as well
+  // would only add a second round trip to every request.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.next({ request });
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 

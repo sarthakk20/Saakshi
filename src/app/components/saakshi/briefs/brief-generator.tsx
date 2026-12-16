@@ -290,7 +290,7 @@ export default function BriefGenerator({
                             {item.category}
                           </p>
                           <p className="mt-1 text-xs text-[#899388]">
-                            {item.count} expenses
+                            {item.count} {item.count === 1 ? "expense" : "expenses"}
                           </p>
                         </div>
 

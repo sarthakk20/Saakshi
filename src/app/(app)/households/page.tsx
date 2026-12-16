@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { House, Plus, Users, ArrowRight, X, UserPlus } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
@@ -32,6 +33,7 @@ export default function HouseholdsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiMessage, setApiMessage] = useState("");
   const [households, setHouseholds] = useState<Household[]>([]);
+  const [isLoadingList, setIsLoadingList] = useState(true);
 
   const fetchHouseholds = useCallback(async () => {
     try {
@@ -53,6 +55,8 @@ export default function HouseholdsPage() {
       setApiMessage(
         "Could not load your households. Please refresh and try again.",
       );
+    } finally {
+      setIsLoadingList(false);
     }
   }, [router]);
 
@@ -138,7 +142,14 @@ export default function HouseholdsPage() {
         </div>
 
         {/* Household List / Empty State */}
-        {households.length === 0 ? (
+        {isLoadingList ? (
+          <div
+            role="status"
+            className="flex min-h-105 items-center justify-center rounded-2xl border border-border bg-card text-sm text-muted-foreground"
+          >
+            Loading your households...
+          </div>
+        ) : households.length === 0 ? (
           <div className="flex min-h-105 flex-col items-center justify-center rounded-2xl border bg-card px-6 py-12 text-center">
             <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10">
               <House className="h-10 w-10 text-primary" />
@@ -193,18 +204,10 @@ export default function HouseholdsPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               {households.map((household) => (
-                <div
+                <Link
                   key={household.id}
-                  onClick={() => router.push(`/households/${household.id}`)}
-                  role="link"
-                  tabIndex={0}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      router.push(`/households/${household.id}`);
-                    }
-                  }}
-                  className="cursor-pointer rounded-2xl border bg-card p-6 transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary"
+                  href={`/households/${household.id}`}
+                  className="rounded-2xl border border-border bg-card p-6 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
@@ -214,11 +217,18 @@ export default function HouseholdsPage() {
                     <div>
                       <h2 className="font-semibold">{household.name}</h2>
                       <p className="text-sm text-muted-foreground">
-                        {household.members.length} member(s)
+                        {household.members.length}{" "}
+                        {household.members.length === 1 ? "member" : "members"}
                       </p>
                     </div>
                   </div>
-                </div>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Invite code:{" "}
+                    <span className="select-all font-mono font-semibold text-foreground">
+                      {household.inviteCode}
+                    </span>
+                  </p>
+                </Link>
               ))}
             </div>
           </div>

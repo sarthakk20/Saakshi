@@ -3,8 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import PairwiseBalances, {
   type PairwiseBalance,
 } from "@/app/components/saakshi/balances/pairwise-balances";
@@ -171,19 +170,8 @@ export default function BalancesPage() {
   return (
     <main className="min-h-screen bg-[#fafaf6] px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href={`/households/${householdId}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#718074] hover:text-[#174c38]"
-        >
-          <ArrowLeft size={17} />
-          Back to households
-        </Link>
-
-        <div className="mt-8">
-          <p className="text-sm font-medium text-[#82977b]">
-            SANDHYA&apos;S PACK
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#193d2e]">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-[#193d2e]">
             Balances
           </h1>
           <p className="mt-2 text-sm text-[#899388]">

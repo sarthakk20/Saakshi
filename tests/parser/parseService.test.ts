@@ -52,3 +52,17 @@ describe("parseService", () => {
     assert.equal(result.amountPaise, 45000);
   });
 });
+
+it("reads a payee that is not in the known merchant list", () => {
+  assert.equal(
+    parseService("Paid Rs.450.50 to BigBasket via UPI on 12-12-2026").merchant,
+    "BigBasket"
+  );
+  assert.equal(parseService("Rs.50 sent to Ravi Kumar on 12-12").merchant, "Ravi Kumar");
+  assert.equal(parseService("INR 100 debited and sent to VPA ravi@okaxis").merchant, "ravi");
+});
+
+it("does not treat an account reference as a payee", () => {
+  assert.equal(parseService("Rs.200 credited to your account.").merchant, null);
+  assert.equal(parseService("Rs.200 transferred to a/c XX1234").merchant, null);
+});

@@ -8,7 +8,6 @@ const tabs = [
   { label: "Add evidence", path: "/evidence/new" },
   { label: "Balances", path: "/balances" },
   { label: "Briefs", path: "/briefs" },
-  { label: "Demo", path: "/demo" },
 ];
 
 export default function HouseholdNav({ householdId }: { householdId: string }) {

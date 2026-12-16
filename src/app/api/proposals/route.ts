@@ -36,6 +36,20 @@ export const GET = withAuth(async (request, user) => {
     select: {
       id: true,
       status: true,
+      shares: {
+        select: {
+          userId: true,
+          amountPaise: true,
+          involved: true,
+        },
+      },
+      actions: {
+        select: {
+          actorId: true,
+          type: true,
+          payload: true,
+        },
+      },
       evidence: {
         select: {
           createdAt: true,

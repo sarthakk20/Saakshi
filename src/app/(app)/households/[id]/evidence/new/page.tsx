@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { X } from "lucide-react";
 
@@ -34,6 +34,7 @@ type HouseholdsApiResponse = {
 
 export default function AddEvidencePage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [tab, setTab] = useState<"paste" | "manual">("paste");
@@ -54,7 +55,11 @@ export default function AddEvidencePage() {
   useEffect(() => {
     async function loadMembers() {
       try {
-        const res = await fetch("/api/households");
+        const [res, meRes] = await Promise.all([
+          fetch("/api/households"),
+          fetch("/api/me"),
+        ]);
+        const me = await meRes.json();
         const result =
           (await res.json()) as HouseholdsApiResponse;
 
@@ -83,7 +88,11 @@ export default function AddEvidencePage() {
         setMembers(householdMembers);
 
         if (householdMembers.length > 0) {
-          setPayerId(householdMembers[0].id);
+          // Default to the person adding the expense.
+          const self = householdMembers.find(
+            (member) => member.id === me.data?.userId
+          );
+          setPayerId((self ?? householdMembers[0]).id);
           setInvolved(householdMembers.map((member) => member.id));
         }
       } catch (error) {
@@ -184,7 +193,7 @@ export default function AddEvidencePage() {
     );
   }
 
-  // Save manual evidence or update parsed evidence
+  // Save the evidence, then propose the split
   async function handlePropose() {
     const amountValue = Number(amount);
 
@@ -211,6 +220,16 @@ export default function AddEvidencePage() {
 
     if (description.trim().length > 120) {
       setMessage("Description must be 120 characters or less.");
+      return;
+    }
+
+    if (!payerId) {
+      setMessage("Please choose who paid.");
+      return;
+    }
+
+    if (involved.length === 0) {
+      setMessage("Please choose at least one person who is involved.");
       return;
     }
 
@@ -249,13 +268,32 @@ export default function AddEvidencePage() {
         );
       }
 
-      if (isManual) {
-        setEvidenceId(result.data.evidence.id);
+      // Remember the saved evidence so a retry updates it instead of duplicating it.
+      const savedEvidenceId = isManual ? result.data.evidence.id : evidenceId;
+      setEvidenceId(savedEvidenceId);
+
+      const proposalRes = await fetch("/api/proposals", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          householdId: id,
+          evidenceId: savedEvidenceId,
+          payerId,
+          involvedUserIds: involved,
+        }),
+      });
+
+      const proposalResult = await proposalRes.json();
+
+      if (!proposalRes.ok || !proposalResult.ok) {
+        throw new Error(
+          proposalResult.error?.message || "Could not create the proposal."
+        );
       }
 
-      setMessage(
-        "Evidence saved successfully. Proposal creation will be available after Pack 04 integration."
-      );
+      router.push(`/households/${id}`);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -268,7 +306,7 @@ export default function AddEvidencePage() {
   }
 
   const box =
-    "w-full rounded-xl border border-gray-200 bg-white p-3 text-base text-gray-800 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200";
+    "w-full rounded-xl border border-gray-200 bg-white p-3 text-base text-gray-800 shadow-sm outline-none focus:border-[#548267] focus:ring-2 focus:ring-[#548267]/20";
 
   const lowBox =
     "w-full rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-base text-gray-800 shadow-sm outline-none focus:ring-2 focus:ring-amber-200";
@@ -292,6 +330,7 @@ export default function AddEvidencePage() {
 
           <Link
             href={`/households/${id}`}
+            aria-label="Close and return to dashboard"
             className="rounded-full bg-white px-4 py-2 text-sm font-medium text-gray-600 shadow-sm hover:bg-red-500 hover:text-white"
           >
             <X size={20} />
@@ -315,7 +354,7 @@ export default function AddEvidencePage() {
                 onClick={() => setTab("paste")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
                   tab === "paste"
-                    ? "bg-white text-indigo-600 shadow"
+                    ? "bg-white text-[#174c38] shadow"
                     : "text-gray-500"
                 }`}
               >
@@ -327,7 +366,7 @@ export default function AddEvidencePage() {
                 onClick={() => setTab("manual")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
                   tab === "manual"
-                    ? "bg-white text-indigo-600 shadow"
+                    ? "bg-white text-[#174c38] shadow"
                     : "text-gray-500"
                 }`}
               >
@@ -350,7 +389,7 @@ export default function AddEvidencePage() {
                   type="button"
                   onClick={handleParse}
                   disabled={!rawText.trim() || isLoading}
-                  className="mt-4 w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95 disabled:opacity-50"
+                  className="mt-4 w-full rounded-2xl bg-[#174c38] py-3.5 font-semibold text-white shadow-lg shadow-black/5 transition active:scale-95 disabled:opacity-50"
                 >
                   {isLoading ? "Reading payment..." : "Read payment"}
                 </button>
@@ -364,7 +403,7 @@ export default function AddEvidencePage() {
                 <button
                   type="button"
                   onClick={handleManualEntry}
-                  className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95"
+                  className="w-full rounded-2xl bg-[#174c38] py-3.5 font-semibold text-white shadow-lg shadow-black/5 transition active:scale-95"
                 >
                   Enter details manually
                 </button>
@@ -449,14 +488,14 @@ export default function AddEvidencePage() {
                       onClick={() => toggleMember(member.id)}
                       className={`flex items-center gap-2 rounded-xl border p-3 text-left text-sm font-medium transition active:scale-95 ${
                         selected
-                          ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                          ? "border-[#548267] bg-[#E9F2E8] text-[#174c38]"
                           : "border-gray-200 bg-white text-gray-600"
                       }`}
                     >
                       <span
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${
                           selected
-                            ? "bg-indigo-600 text-white"
+                            ? "bg-[#174c38] text-white"
                             : "bg-gray-100 text-gray-500"
                         }`}
                       >
@@ -472,14 +511,14 @@ export default function AddEvidencePage() {
               </div>
             </div>
 
-            {/* Save evidence */}
+            {/* Create proposal */}
             <button
               type="button"
               onClick={handlePropose}
               disabled={isLoading}
-              className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-500 py-4 font-semibold text-white shadow-lg shadow-indigo-200 transition active:scale-95 disabled:opacity-50"
+              className="w-full rounded-2xl bg-[#174c38] py-4 font-semibold text-white shadow-lg shadow-black/5 transition active:scale-95 disabled:opacity-50"
             >
-              {isLoading ? "Saving..." : "Save evidence"}
+              {isLoading ? "Creating proposal..." : "Create proposal"}
             </button>
 
             <button

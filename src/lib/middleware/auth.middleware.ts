@@ -38,23 +38,20 @@ export function withAuth(handler: AuthenticatedHandler) {
         (typeof metadataName === "string" && metadataName) ||
         user.email.split("@")[0];
 
-      const dbUser = await prisma.user.upsert({
-        where: {
-          supabaseUserId: user.id,
-        },
-        update: {
-          email: user.email,
-        },
-        create: {
-          supabaseUserId: user.id,
-          email: user.email,
-          name,
-        },
-        select: {
-          id: true,
-          email: true,
-        },
+      // Read first: writing the user row on every request costs extra round trips.
+      let dbUser = await prisma.user.findUnique({
+        where: { supabaseUserId: user.id },
+        select: { id: true, email: true },
       });
+
+      if (!dbUser || dbUser.email !== user.email) {
+        dbUser = await prisma.user.upsert({
+          where: { supabaseUserId: user.id },
+          update: { email: user.email },
+          create: { supabaseUserId: user.id, email: user.email, name },
+          select: { id: true, email: true },
+        });
+      }
 
       userId = dbUser.id;
 

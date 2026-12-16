@@ -67,7 +67,12 @@ function detectMerchant(rawPayload: string): string | null {
     if (merchant.pattern.test(text)) return merchant.name;
   }
 
-  return null;
+  // Fallback: the payee named after "to", e.g. "paid to BigBasket via UPI".
+  const payee = rawPayload.match(
+    /\bto\s+(?:VPA\s+)?(?!(?:your|the|a\/c|account|acct|ac)\b)([A-Za-z][A-Za-z0-9&'_-]*(?:\s+[A-Za-z0-9&'_-]+){0,3}?)(?=\s+(?:via|on|using|from|for|ref|upi|successful)\b|\s*@|\s*[.,;]|\s*$)/i
+  );
+
+  return payee ? payee[1].trim() : null;
 }
 
 function detectCategory(rawPayload: string): string | null {
